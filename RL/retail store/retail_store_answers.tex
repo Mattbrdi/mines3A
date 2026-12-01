@@ -20,7 +20,7 @@
   colback=white, colframe=black!60, boxrule=0.6pt, arc=1mm,
   fonttitle=\bfseries\small, coltitle=black, colbacktitle=black!8,
   title={#1 \hfill \normalfont\itshape Answer in at most five lines of text},
-  height=7.2\baselineskip, valign=top}
+  height from={7.2\baselineskip} to 20cm, valign=top}
 \newcommand{\textanswer}[2]{%
   \begin{textbox}{#1}#2\end{textbox}}
 
@@ -45,7 +45,7 @@
 % ---------------------------------------------------------------------------
 \title{Retail Store Management --- Answer Sheet\\[2pt]
   \large Master IASD, PSL --- 2025--2026}
-\author{Name: \rule{6cm}{0.4pt}}
+\author{Name:BORDERIES Mattis \rule{6cm}{0.4pt}}
 \date{}
 
 \begin{document}
@@ -56,54 +56,96 @@
 \section*{1. Performance of Fixed Ordering Policies}
 
 \figureanswer{A. Plot the Monte Carlo estimate of $v_{\pi_3}(s)$, the policy that always orders 3 items.}{%
+figures/monte_carlo_pi3.pdf%
 }{Monte Carlo estimate of $v_{\pi_3}(s)$, for the policy ordering 3 units each week.}
 
 \textanswer{B. How did you chose the trajectory length and the number of Monte Carlo replications?}{%
+We choose $p$ to retain at least 99\% of the total weight:
+$\sum_{t=0}^{p-1}\gamma^t/\sum_{t=0}^{\infty}\gamma^t=1-\gamma^p\geq0.99$, giving $p=35$ for $\gamma=0.875$.
+For the number of trajctory, We estimate the return variance and adjust 
+to get the desired error $\widehat\sigma_s/\sqrt{n_s}$. Here, I finally take , $n=1000$ in total
+which gives $n_s=100$ per state.
 }
 
 \figureanswer{C. Plot the value function of fixed-ordering policies.}{%
+figures/fixed_ordering_policies.pdf%
 }{Value functions $v_{\pi_a}(s)$ of the fixed-ordering policies for $a = 0,\dots,m$.}
 
 \textanswer{D. What is the best choice among fixed ordering policies and how does it relates to the model? How do you know that there are better policies than fixed-ordering ones?}{%
+Ordering 3 is best on average over initial states (4 seems better at $s=0,1$).
+It relates to the model because for smaller $h$ or greater $c$, we might have 4 as best policy overall.
+We know a better policy existe because near capacity, $\pi_3$ pays for units that exceed $m$ and are lost. We can therefore 
+improve easely this policy to preserves sales and transitions while reducing costs when $s>m-3$.
 }
 
 % ===========================================================================
 \section*{2. Computing the Optimal Policy by Policy Iteration}
 
 \textanswer{E. Compute the optimal policy using Policy Iteration. How do you know it has converged? What does the policy do?}{%
+The optimal policy is $(\pi_\star(0),\ldots,\pi_\star(9))=(5,4,3,2,1,0,0,0,0,0)$.
+the policy restock up to 5, ordering nothing if $s\geq5$.
+We stop when $\pi_{k+1}=\pi_k$: the policy is the same between two iterations.
 }
 
 \figureanswer{F. Plot the optimal value function.}{%
+figures/optimal_value_function.pdf%
 }{Optimal value function $v_\star(s)$.}
 
 \textanswer{G. With what frequency is the optimal policy visiting state $s=m$? Why is the value function the highest in that state?}{%
+The frequency of $s=m=9$ is $0$: we only refill up to 5.
+State 9 is therefore not reachable; if initially there, it is left almost surely.
+Its value is highest because the initial bikes are already owned: their past purchase cost
+is excluded from future rewards. therefore it is just free bikes that can be sold.
 }
 
 % ===========================================================================
 \section*{3. Q-Learning}
 
 \figureanswer{H. Implement asynchronous Q-Learning with uniformly random exploration on a single trajectory of length $n = 10{,}000$ and plot the convergence of the state-action value table $Q_t$ in $\|\cdot\|_\infty$ norm (providing uncertainty measures).}{%
+figures/q_learning_convergence.pdf%
 }{$\|Q_t - q_\star\|_\infty$ as a function of $t$.}
 
 \figureanswer{I. Plot the convergence of the gredy policy $\pi_t$ associated to $Q_t$ in Hamming distance (providing uncertainty measures).}{%
+figures/hamming_convergence.pdf%
 }{Hamming distance between the greedy policy $\pi_{t}$ and $\pi_\star$ as a function of $t$.}
 
 \textanswer{J. Why do the two figures above differs? What is the influence of the learning rate on convergence?}{%
+We know Q is going to converge because of stochastic approximation but 
+this does not imply the greedy policy is converging the same way because even if Q is close to $q_\star$
+what matters is the argmax of Q.
+A higher learning rate would increase the variance but might also increase the convergence rate
 }
 
 % ===========================================================================
 \section*{4. Policy Gradient}
 
-\textanswer{K. Write the formula for $\nabla_\theta \log\pi_\theta(s,a)$}.{%
+\textanswer{K. Write the formula for $\nabla_\theta \log\pi_\theta(s,a)$.}{%
+$\log\pi_\theta(s,a)=\theta^\top\phi(s,a)-\log\left(\sum_{a'=0}^{m}e^{\theta^\top\phi(s,a')}\right)$,\\
+then we compute the gradiant which give\\
+$\nabla_\theta\log\pi_\theta(s,a)=\phi(s,a)-\sum_{a'=0}^{m}\pi_\theta(s,a')\phi(s,a')$
 }
 
 \figureanswer{L. Implement $n=2{,}000$ iterations of the policy gradient algorithm using, at each iteration, the REINFORCE gradient estimate computed on a trajectory initialized at a random initial state. Plot $\operatorname{mean}(v_{\pi_{\theta_k}}) - \operatorname{mean}(v_\star)$, where $\theta_k$ denotes the policy parameter estimate at iteration $k$ (providing uncertainty measures).}{%
+figures/reinforce_convergence.pdf%
 }{$\operatorname{mean}(v_{\pi_{\theta_k}}) - \operatorname{mean}(v_\star)$ as a function of the iteration $k$.}
 
 \textanswer{M. How did you chose the learning rate schedule and what is its influence? Why do we consider the mean of the value function in the above plot?}{%
-}
+we choose a learning rate such as $\sum_{k=0}^{\infty} \eta_k = \infty$ and $\sum_{k=0}^{\infty} \eta_k^2 < \infty$.
+it allow to converge but still be able to change the policy with enough iterations if the algo went wrong at the beginning. 
+we plot the mean because it is actually the value we optimize with reinfore. }
 
 \textanswer{N. Use $v_{\pi_{\theta_k}}(S_t)$ as a baseline in the REINFORCE formula, write the formula of the gradient estimator that you use on each trajectory. Does it improve the convergence behavior of the algorithm?}{%
+\[
+\begin{aligned}
+\widehat{\nabla J}(\theta)
+&=\sum_{t=0}^{p-1}\gamma^t\left(G_t-v_{\pi_\theta}(S_t)\right)\nabla_\theta\log\pi_\theta(S_t,A_t)\\
+&=\sum_{t=0}^{p-1}\gamma^t X_t
+{\sum_{j=0}^{t}\nabla_\theta\log\pi_\theta(S_j,A_j)}
+-\sum_{t=0}^{p-1}\gamma^t v_{\pi_\theta}(S_t)\nabla_\theta\log\pi_\theta(S_t,A_t).
+\end{aligned}
+\]
+where $G_t=\sum_{j=t}^{p-1}\gamma^{j-t}X_j$. The second line is the form I used in my code: each $X_t$ is multiplied by a cumulative score. Adding a baseline should reduce the variance without introducing a bias
+. in my experiments, it slightly improved the convergence but not by far. but it totally reduced the variance.
 }
 
 \end{document}
